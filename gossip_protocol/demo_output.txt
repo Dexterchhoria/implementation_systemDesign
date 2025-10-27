@@ -1,0 +1,240 @@
+======================================================================
+GOSSIP PROTOCOL DEMONSTRATION
+======================================================================
+
+1. BASIC GOSSIP PROTOCOL
+----------------------------------------------------------------------
+[Gossip] Added node: node-2
+[Gossip] Added node: node-3
+[Gossip] Added node: node-1
+[Gossip] Added node: node-3
+[Gossip] Added node: node-1
+[Gossip] Added node: node-2
+
+Starting gossip protocol...
+[Gossip] Started on node: node-1
+[Gossip] Started on node: node-2
+[Gossip] Started on node: node-3
+[Gossip] node-1 → node-3
+[Gossip] node-3 ← node-1
+[Gossip] node-2 → node-3
+[Gossip] node-3 ← node-2
+[Gossip] node-1 → node-2
+[Gossip] node-2 ← node-1
+[Gossip] node-3 → node-1
+[Gossip] node-1 ← node-3
+[Gossip] node-2 → node-1
+[Gossip] node-1 ← node-2
+[Gossip] node-3 → node-2
+[Gossip] node-2 ← node-3
+
+Membership after gossip:
+
+============================================================
+MEMBERSHIP LIST - Node: node-1
+============================================================
+Total Nodes: 3
+Alive: 3
+Suspected: 0
+Dead: 0
+
+  Node[id=node-1, addr=192.168.1.1:8001, state=ALIVE, heartbeat=3] (self)
+  Node[id=node-2, addr=192.168.1.2:8002, state=ALIVE, heartbeat=3]
+  Node[id=node-3, addr=192.168.1.3:8003, state=ALIVE, heartbeat=3]
+============================================================
+[Gossip] Stopped on node: node-1
+[Gossip] Stopped on node: node-2
+[Gossip] Stopped on node: node-3
+
+Key Concept:
+  • Nodes periodically exchange membership information
+  • Information spreads exponentially (epidemic)
+  • No central coordinator needed
+
+
+2. NODE DISCOVERY
+----------------------------------------------------------------------
+[Gossip] Added node: node-2
+[Gossip] Added node: node-1
+[Gossip] Started on node: node-1
+[Gossip] Started on node: node-2
+
+Initial cluster: node-1, node-2
+[Gossip] node-1 → node-2
+[Gossip] node-2 ← node-1
+[Gossip] node-2 → node-1
+[Gossip] node-1 ← node-2
+
+--- Adding node-3 to cluster ---
+[Gossip] Added node: node-1
+[Gossip] Started on node: node-3
+[Gossip] node-3 → node-1
+[Gossip] node-1 ← node-3
+[Gossip] node-1 → node-3
+[Gossip] node-3 ← node-1
+[Gossip] node-2 → node-1
+[Gossip] node-1 ← node-2
+
+Node-3 discovers entire cluster:
+
+============================================================
+MEMBERSHIP LIST - Node: node-3
+============================================================
+Total Nodes: 2
+Alive: 2
+Suspected: 0
+Dead: 0
+
+  Node[id=node-1, addr=192.168.1.1:8001, state=ALIVE, heartbeat=6]
+  Node[id=node-3, addr=192.168.1.3:8003, state=ALIVE, heartbeat=4] (self)
+============================================================
+
+Node-1 discovers node-3:
+
+============================================================
+MEMBERSHIP LIST - Node: node-1
+============================================================
+Total Nodes: 2
+Alive: 2
+Suspected: 0
+Dead: 0
+
+  Node[id=node-1, addr=192.168.1.1:8001, state=ALIVE, heartbeat=6] (self)
+  Node[id=node-2, addr=192.168.1.2:8002, state=ALIVE, heartbeat=6]
+============================================================
+[Gossip] Stopped on node: node-1
+[Gossip] Stopped on node: node-2
+[Gossip] Stopped on node: node-3
+
+Benefit:
+  • New nodes automatically discovered
+  • Only need to know one seed node
+  • Information spreads through gossip
+
+
+3. FAILURE DETECTION
+----------------------------------------------------------------------
+[Gossip] Added node: node-2
+[Gossip] Added node: node-3
+[Gossip] Added node: node-1
+[Gossip] Added node: node-3
+[Gossip] Added node: node-1
+[Gossip] Added node: node-2
+
+Starting cluster with 3 nodes...
+[Gossip] Started on node: node-1
+[Gossip] Started on node: node-2
+[Gossip] Started on node: node-3
+[Gossip] node-1 → node-3
+[Gossip] node-3 ← node-1
+[Gossip] node-2 → node-3
+[Gossip] node-3 ← node-2
+[Gossip] node-1 → node-2
+[Gossip] node-2 ← node-1
+
+--- Simulating node-2 failure ---
+[Gossip] Node failed: node-2
+[Gossip] node-1 → node-3
+[Gossip] node-3 ← node-1
+[Gossip] node-3 → node-1
+[Gossip] node-1 ← node-3
+
+Node-1 detects failure:
+
+============================================================
+MEMBERSHIP LIST - Node: node-1
+============================================================
+Total Nodes: 3
+Alive: 2
+Suspected: 0
+Dead: 1
+
+  Node[id=node-1, addr=192.168.1.1:8001, state=ALIVE, heartbeat=10] (self)
+  Node[id=node-2, addr=192.168.1.2:8002, state=DEAD, heartbeat=4]
+  Node[id=node-3, addr=192.168.1.3:8003, state=ALIVE, heartbeat=10]
+============================================================
+
+Node-3 detects failure:
+
+============================================================
+MEMBERSHIP LIST - Node: node-3
+============================================================
+Total Nodes: 3
+Alive: 2
+Suspected: 0
+Dead: 1
+
+  Node[id=node-1, addr=192.168.1.1:8001, state=ALIVE, heartbeat=10]
+  Node[id=node-2, addr=192.168.1.2:8002, state=DEAD, heartbeat=4]
+  Node[id=node-3, addr=192.168.1.3:8003, state=ALIVE, heartbeat=10] (self)
+============================================================
+[Gossip] Stopped on node: node-1
+[Gossip] Stopped on node: node-3
+
+Failure Detection Process:
+  1. Node stops sending heartbeats
+  2. Other nodes notice missing updates
+  3. Node marked as SUSPECTED
+  4. After timeout, marked as DEAD
+  5. Information spreads via gossip
+
+
+4. EVENTUAL CONSISTENCY
+----------------------------------------------------------------------
+[Gossip] Added node: node-2
+[Gossip] Added node: node-3
+[Gossip] Added node: node-3
+[Gossip] Added node: node-4
+[Gossip] Added node: node-4
+[Gossip] Added node: node-5
+[Gossip] Added node: node-5
+[Gossip] Added node: node-1
+[Gossip] Added node: node-1
+[Gossip] Added node: node-2
+
+Starting 5-node cluster...
+Each node initially knows 2 neighbors
+[Gossip] Started on node: node-1
+[Gossip] Started on node: node-2
+[Gossip] Started on node: node-3
+[Gossip] Started on node: node-4
+[Gossip] Started on node: node-5
+
+--- Gossip Rounds ---
+Round 1: Average nodes known = 3.0 / 5
+Round 2: Average nodes known = 3.0 / 5
+Round 3: Average nodes known = 3.0 / 5
+Round 4: Average nodes known = 3.0 / 5
+Round 5: Average nodes known = 3.0 / 5
+
+Final membership (node-1):
+
+============================================================
+MEMBERSHIP LIST - Node: node-1
+============================================================
+Total Nodes: 3
+Alive: 3
+Suspected: 0
+Dead: 0
+
+  Node[id=node-1, addr=192.168.1.1:8001, state=ALIVE, heartbeat=10] (self)
+  Node[id=node-2, addr=192.168.1.2:8002, state=ALIVE, heartbeat=10]
+  Node[id=node-3, addr=192.168.1.3:8003, state=ALIVE, heartbeat=10]
+============================================================
+[Gossip] Stopped on node: node-1
+[Gossip] Stopped on node: node-2
+[Gossip] Stopped on node: node-3
+[Gossip] Stopped on node: node-4
+[Gossip] Stopped on node: node-5
+
+Eventual Consistency:
+  • Information spreads exponentially
+  • All nodes eventually converge to same view
+  • No global synchronization needed
+  • Tolerates network partitions
+
+Real-World Usage:
+  • Cassandra: Cluster membership
+  • Consul: Service discovery
+  • Amazon DynamoDB: Anti-entropy
+  • Riak: Cluster coordination

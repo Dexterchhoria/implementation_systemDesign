@@ -1,0 +1,85 @@
+============================================================
+BLOOM FILTER DEMONSTRATION
+============================================================
+
+1. BASIC OPERATIONS
+------------------------------------------------------------
+Creating Bloom filter:
+  Expected items: 1,000
+  False positive rate: 1%
+  Size: 9586 bits, Hash functions: 7, Items: 0, Bits set: 0 (0.0%), FP rate: 0.0000%
+
+Adding items:
+  Added: apple
+  Added: banana
+  Added: cherry
+  Added: date
+  Added: elderberry
+
+Size: 9586 bits, Hash functions: 7, Items: 5, Bits set: 35 (0.4%), FP rate: 0.0000%
+
+Checking membership:
+  apple: ✓ Might be present (added)
+  banana: ✓ Might be present (added)
+  cherry: ✓ Might be present (added)
+  date: ✓ Might be present (added)
+  elderberry: ✓ Might be present (added)
+  fig: ✗ Definitely not present (not added)
+  grape: ✗ Definitely not present (not added)
+  kiwi: ✗ Definitely not present (not added)
+
+Result: No false negatives (all added items found)
+
+
+2. FALSE POSITIVE DEMONSTRATION
+------------------------------------------------------------
+Creating Bloom filter with 5% false positive rate
+Adding 100 items...
+
+Size: 624 bits, Hash functions: 4, Items: 100, Bits set: 298 (47.8%), FP rate: 5.2015%
+
+Testing 1000 items that were NOT added:
+  False positives: 56 (5.6%)
+  True negatives: 944 (94.4%)
+
+Result: FP rate close to expected 5%
+Trade-off: Small chance of error for huge space savings
+
+
+3. SPACE EFFICIENCY COMPARISON
+------------------------------------------------------------
+Storing 1,000,000 items:
+
+Hash Set:
+  Space: 8,000,000 bytes (7.63 MB)
+  Accuracy: 100% (exact)
+
+Bloom Filter (1% FP rate):
+  Space: 1,198,132 bytes (1.14 MB)
+  Accuracy: 99% (1% false positives)
+
+Space savings: 85.0%
+Compression ratio: 6.7x smaller
+
+
+4. REAL-WORLD SCENARIO: Web Crawler
+------------------------------------------------------------
+Scenario: Crawl 10 million web pages
+Goal: Avoid re-crawling visited URLs
+
+Simulating crawl of 10,000 URLs...
+Size: 95850584 bits, Hash functions: 7, Items: 10000, Bits set: 69976 (0.1%), FP rate: 0.0000%
+
+Checking 1000 URLs:
+  Already crawled: 500
+  New URLs: 500
+  False positives: 0 (0.0%)
+
+Benefit:
+  ✓ 99% accurate duplicate detection
+  ✓ 85% memory savings vs Hash Set
+  ✓ Fast O(k) lookups
+
+Trade-off:
+  ✗ 1% of pages might be skipped (false positive)
+  ✓ Acceptable for web crawling

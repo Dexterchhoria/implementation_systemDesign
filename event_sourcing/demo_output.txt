@@ -1,0 +1,159 @@
+======================================================================
+EVENT SOURCING DEMONSTRATION
+======================================================================
+
+1. BASIC EVENT SOURCING
+----------------------------------------------------------------------
+Creating bank account...
+[Event Store] Appended: AccountCreated[id=a45cf81b, aggregate=ACC-001, version=1, time=2025-10-26T13:20:59.919546100Z]
+
+Performing transactions...
+[Event Store] Appended: MoneyDeposited[id=046ddb2f, aggregate=ACC-001, version=2, time=2025-10-26T13:20:59.943428700Z]
+[Event Store] Appended: MoneyWithdrawn[id=cbfed836, aggregate=ACC-001, version=3, time=2025-10-26T13:20:59.945171900Z]
+[Event Store] Appended: MoneyDeposited[id=d360a952, aggregate=ACC-001, version=4, time=2025-10-26T13:20:59.945171900Z]
+
+Final state: BankAccount[id=ACC-001, holder=Alice, balance=$1400.00, version=4, closed=false]
+
+============================================================
+EVENT STORE STATISTICS
+============================================================
+Total Events: 4
+Total Aggregates: 1
+Average Events per Aggregate: 4
+============================================================
+
+Key Concept:
+  • State is derived from events, not stored directly
+  • Events are immutable and append-only
+  • Complete audit trail of all changes
+
+
+2. EVENT REPLAY
+----------------------------------------------------------------------
+Creating account and performing transactions...
+[Event Store] Appended: AccountCreated[id=578a2beb, aggregate=ACC-002, version=1, time=2025-10-26T13:20:59.956233100Z]
+[Event Store] Appended: MoneyDeposited[id=1b2305f9, aggregate=ACC-002, version=2, time=2025-10-26T13:20:59.956233100Z]
+[Event Store] Appended: MoneyWithdrawn[id=341f7876, aggregate=ACC-002, version=3, time=2025-10-26T13:20:59.956233100Z]
+[Event Store] Appended: MoneyDeposited[id=405df67c, aggregate=ACC-002, version=4, time=2025-10-26T13:20:59.956233100Z]
+
+Current state: BankAccount[id=ACC-002, holder=Bob, balance=$2400.00, version=4, closed=false]
+
+--- Time Travel: Replaying Events ---
+
+Rebuilding account state from events:
+  After event 1: BankAccount[id=ACC-002, holder=Bob, balance=$2000.00, version=1, closed=false]
+  After event 2: BankAccount[id=ACC-002, holder=Bob, balance=$2300.00, version=2, closed=false]
+  After event 3: BankAccount[id=ACC-002, holder=Bob, balance=$2150.00, version=3, closed=false]
+  After event 4: BankAccount[id=ACC-002, holder=Bob, balance=$2400.00, version=4, closed=false]
+
+Benefit: Can reconstruct state at any point in time!
+
+
+3. SNAPSHOTS (PERFORMANCE OPTIMIZATION)
+----------------------------------------------------------------------
+Creating account with many transactions...
+[Event Store] Appended: AccountCreated[id=0c5a89ff, aggregate=ACC-003, version=1, time=2025-10-26T13:20:59.961261900Z]
+
+Performing 12 transactions...
+[Event Store] Appended: MoneyWithdrawn[id=e59575a0, aggregate=ACC-003, version=2, time=2025-10-26T13:20:59.962241400Z]
+[Event Store] Appended: MoneyDeposited[id=835d3957, aggregate=ACC-003, version=3, time=2025-10-26T13:20:59.962241400Z]
+[Event Store] Appended: MoneyWithdrawn[id=51785487, aggregate=ACC-003, version=4, time=2025-10-26T13:20:59.962241400Z]
+[Event Store] Appended: MoneyDeposited[id=232625d5, aggregate=ACC-003, version=5, time=2025-10-26T13:20:59.962241400Z]
+[Snapshot Store] Saved: Snapshot[aggregate=ACC-003, version=5, time=2025-10-26T13:20:59.965232800Z]
+[Event Store] Appended: MoneyWithdrawn[id=3031d82a, aggregate=ACC-003, version=6, time=2025-10-26T13:20:59.966232700Z]
+[Event Store] Appended: MoneyDeposited[id=660803f8, aggregate=ACC-003, version=7, time=2025-10-26T13:20:59.966232700Z]
+[Event Store] Appended: MoneyWithdrawn[id=4a8a8f89, aggregate=ACC-003, version=8, time=2025-10-26T13:20:59.967230700Z]
+[Event Store] Appended: MoneyDeposited[id=50fc53e7, aggregate=ACC-003, version=9, time=2025-10-26T13:20:59.967230700Z]
+[Event Store] Appended: MoneyWithdrawn[id=c7a33e16, aggregate=ACC-003, version=10, time=2025-10-26T13:20:59.967230700Z]
+[Snapshot Store] Saved: Snapshot[aggregate=ACC-003, version=10, time=2025-10-26T13:20:59.967230700Z]
+[Event Store] Appended: MoneyDeposited[id=c4b5dff0, aggregate=ACC-003, version=11, time=2025-10-26T13:20:59.968251600Z]
+[Event Store] Appended: MoneyWithdrawn[id=4832c66f, aggregate=ACC-003, version=12, time=2025-10-26T13:20:59.968251600Z]
+[Event Store] Appended: MoneyDeposited[id=608d7c2e, aggregate=ACC-003, version=13, time=2025-10-26T13:20:59.968251600Z]
+
+Final state: BankAccount[id=ACC-003, holder=Charlie, balance=$5300.00, version=13, closed=false]
+
+============================================================
+SNAPSHOT STORE STATISTICS
+============================================================
+Total Snapshots: 1
+Snapshot Interval: 5 events
+============================================================
+
+--- Loading Account (with snapshot optimization) ---
+[Repository] Loading from snapshot at version 10
+[Repository] Replaying 3 events after snapshot
+Loaded state: BankAccount[id=null, holder=null, balance=$150.00, version=13, closed=false]
+
+Benefit:
+  • Without snapshot: Replay 13 events
+  • With snapshot: Load snapshot + replay 3 events
+  • Performance improvement for aggregates with many events
+
+
+4. CQRS (COMMAND QUERY RESPONSIBILITY SEGREGATION)
+----------------------------------------------------------------------
+Creating multiple accounts...
+[Event Store] Appended: AccountCreated[id=a33e365a, aggregate=ACC-101, version=1, time=2025-10-26T13:20:59.979243500Z]
+[Event Store] Appended: MoneyDeposited[id=5a936672, aggregate=ACC-101, version=2, time=2025-10-26T13:20:59.979243500Z]
+[Event Store] Appended: AccountCreated[id=538466cd, aggregate=ACC-102, version=1, time=2025-10-26T13:20:59.979243500Z]
+[Event Store] Appended: MoneyWithdrawn[id=3731a1da, aggregate=ACC-102, version=2, time=2025-10-26T13:20:59.979243500Z]
+[Event Store] Appended: AccountCreated[id=3806956e, aggregate=ACC-103, version=1, time=2025-10-26T13:20:59.980236300Z]
+[Event Store] Appended: MoneyDeposited[id=23a76657, aggregate=ACC-103, version=2, time=2025-10-26T13:20:59.980236300Z]
+[Event Store] Appended: AccountClosed[id=0548bd90, aggregate=ACC-103, version=3, time=2025-10-26T13:20:59.980236300Z]
+
+--- Building Read Model (Projection) ---
+[Projection] Rebuilding from 7 events...
+[Projection] Rebuild complete
+
+============================================================
+ACCOUNT BALANCE PROJECTION (READ MODEL)
+============================================================
+Total Accounts: 3
+Active Accounts: 2
+Total Balance: $3200.00
+
+Account Details:
+  Charlie (ACC-103): $1700.00 [1 txns] (CLOSED)
+  Bob (ACC-102): $1700.00 [1 txns] 
+  Alice (ACC-101): $1500.00 [1 txns] 
+============================================================
+
+CQRS Benefits:
+  • Write model (events): Optimized for commands
+  • Read model (projection): Optimized for queries
+  • Can have multiple projections for different views
+  • Scales reads and writes independently
+
+
+5. OPTIMISTIC CONCURRENCY CONTROL
+----------------------------------------------------------------------
+Creating account...
+[Event Store] Appended: AccountCreated[id=70dd1d98, aggregate=ACC-201, version=1, time=2025-10-26T13:20:59.987249200Z]
+
+Simulating concurrent modifications:
+
+User 1: Loading account (version 1)
+[Repository] No snapshot found, replaying all events
+[Repository] Replaying 1 events
+User 2: Loading account (version 1)
+[Repository] No snapshot found, replaying all events
+[Repository] Replaying 1 events
+
+User 1: Depositing $500
+[Event Store] Appended: MoneyDeposited[id=bbab86cc, aggregate=ACC-201, version=2, time=2025-10-26T13:20:59.988234100Z]
+User 1: Success! (version now 2)
+
+User 2: Attempting to withdraw $200
+User 2: FAILED - Version conflict: expected 3 but got 2
+User 2: Must reload and retry
+[Repository] No snapshot found, replaying all events
+[Repository] Replaying 2 events
+[Event Store] Appended: MoneyWithdrawn[id=03031053, aggregate=ACC-201, version=3, time=2025-10-26T13:20:59.992260900Z]
+User 2: Retry successful!
+
+Final state: BankAccount[id=ACC-201, holder=David, balance=$1300.00, version=3, closed=false]
+
+Benefit:
+  • Prevents lost updates
+  • Version-based conflict detection
+  • No database locks needed

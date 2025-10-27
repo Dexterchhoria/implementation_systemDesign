@@ -1,0 +1,258 @@
+======================================================================
+WRITE-AHEAD LOG (WAL) DEMONSTRATION
+======================================================================
+
+1. BASIC WRITE-AHEAD LOG
+----------------------------------------------------------------------
+[WAL] Initialized: wal_data/test1.log
+[WAL] Starting sequence number: 3
+
+[Database] Starting recovery from WAL...
+[Database] Replaying 3 log entries...
+  Replayed: PUT user:1 = Alice
+  Replayed: PUT user:2 = Bob
+  Replayed: PUT user:3 = Charlie
+[Database] Recovery complete. Data size: 3
+
+
+Performing operations:
+[WAL] Appended: LogEntry[seq=4, op=PUT, key=user:1, value=Alice, time=2025-10-26T13:30:39.201405400Z]
+[Database] PUT: user:1 = Alice
+[WAL] Appended: LogEntry[seq=5, op=PUT, key=user:2, value=Bob, time=2025-10-26T13:30:39.243919400Z]
+[Database] PUT: user:2 = Bob
+[WAL] Appended: LogEntry[seq=6, op=PUT, key=user:3, value=Charlie, time=2025-10-26T13:30:39.252924800Z]
+[Database] PUT: user:3 = Charlie
+
+Reading data:
+  user:1 = Alice
+  user:2 = Bob
+  user:3 = Charlie
+
+============================================================
+DATABASE STATISTICS
+============================================================
+Records in memory: 3
+WAL sequence number: 6
+Last checkpoint: 3
+WAL size: 711 bytes
+============================================================
+
+[Database] Starting checkpoint...
+[Database] Persisting 3 records to disk
+[WAL] Checkpoint: Truncating log up to seq 6
+[WAL] Checkpoint complete. Entries remaining: 0
+[Database] Checkpoint complete
+
+[WAL] Closed
+[Database] Closed
+
+Key Concept:
+  • Every write goes to WAL BEFORE modifying data
+  • WAL is synced to disk (durability)
+  • If crash occurs, can replay WAL to recover
+
+
+2. CRASH RECOVERY
+----------------------------------------------------------------------
+
+--- Phase 1: Normal Operations ---
+[WAL] Initialized: wal_data/test2.log
+[WAL] Starting sequence number: 3
+
+[Database] Starting recovery from WAL...
+[Database] Replaying 3 log entries...
+  Replayed: PUT account:101 = balance=1000
+  Replayed: PUT account:102 = balance=2000
+  Replayed: PUT account:103 = balance=1500
+[Database] Recovery complete. Data size: 3
+
+[WAL] Appended: LogEntry[seq=4, op=PUT, key=account:101, value=balance=1000, time=2025-10-26T13:30:39.383648500Z]
+[Database] PUT: account:101 = balance=1000
+[WAL] Appended: LogEntry[seq=5, op=PUT, key=account:102, value=balance=2000, time=2025-10-26T13:30:39.389636100Z]
+[Database] PUT: account:102 = balance=2000
+[WAL] Appended: LogEntry[seq=6, op=PUT, key=account:103, value=balance=1500, time=2025-10-26T13:30:39.395643900Z]
+[Database] PUT: account:103 = balance=1500
+
+Data before crash:
+  account:103 = balance=1500
+  account:102 = balance=2000
+  account:101 = balance=1000
+
+? [Database] CRASH! (simulated)
+[Database] In-memory data lost!
+[WAL] Closed
+
+--- Phase 2: Recovery After Crash ---
+[WAL] Initialized: wal_data/test2.log
+[WAL] Starting sequence number: 6
+
+[Database] Starting recovery from WAL...
+[Database] Replaying 3 log entries...
+  Replayed: PUT account:101 = balance=1000
+  Replayed: PUT account:102 = balance=2000
+  Replayed: PUT account:103 = balance=1500
+[Database] Recovery complete. Data size: 3
+
+
+Data after recovery:
+  account:103 = balance=1500
+  account:102 = balance=2000
+  account:101 = balance=1000
+
+[Database] Starting checkpoint...
+[Database] Persisting 3 records to disk
+[WAL] Checkpoint: Truncating log up to seq 6
+[WAL] Checkpoint complete. Entries remaining: 0
+[Database] Checkpoint complete
+
+[WAL] Closed
+[Database] Closed
+
+Result: All data recovered! ?
+Benefit: No data loss despite crash
+
+
+3. CHECKPOINTING
+----------------------------------------------------------------------
+[WAL] Error reading entry: -1393754107
+[WAL] Initialized: wal_data/test3.log
+[WAL] Starting sequence number: 12
+
+[Database] Starting recovery from WAL...
+[WAL] Error reading entry: -1393754107
+[Database] Replaying 2 log entries...
+  Replayed: PUT key11 = value11
+  Replayed: PUT key12 = value12
+[Database] Recovery complete. Data size: 2
+
+
+Performing 12 operations...
+[WAL] Appended: LogEntry[seq=13, op=PUT, key=key1, value=value1, time=2025-10-26T13:30:39.521728400Z]
+[Database] PUT: key1 = value1
+[WAL] Appended: LogEntry[seq=14, op=PUT, key=key2, value=value2, time=2025-10-26T13:30:39.528023800Z]
+[Database] PUT: key2 = value2
+[WAL] Appended: LogEntry[seq=15, op=PUT, key=key3, value=value3, time=2025-10-26T13:30:39.533024300Z]
+[Database] PUT: key3 = value3
+[WAL] Appended: LogEntry[seq=16, op=PUT, key=key4, value=value4, time=2025-10-26T13:30:39.538022600Z]
+[Database] PUT: key4 = value4
+[WAL] Appended: LogEntry[seq=17, op=PUT, key=key5, value=value5, time=2025-10-26T13:30:39.543230900Z]
+[Database] PUT: key5 = value5
+
+[Database] Starting checkpoint...
+[Database] Persisting 7 records to disk
+[WAL] Checkpoint: Truncating log up to seq 17
+[WAL] Checkpoint complete. Entries remaining: 0
+[Database] Checkpoint complete
+
+[WAL] Appended: LogEntry[seq=18, op=PUT, key=key6, value=value6, time=2025-10-26T13:30:39.658298900Z]
+[Database] PUT: key6 = value6
+[WAL] Appended: LogEntry[seq=19, op=PUT, key=key7, value=value7, time=2025-10-26T13:30:39.664291800Z]
+[Database] PUT: key7 = value7
+[WAL] Appended: LogEntry[seq=20, op=PUT, key=key8, value=value8, time=2025-10-26T13:30:39.669299400Z]
+[Database] PUT: key8 = value8
+[WAL] Appended: LogEntry[seq=21, op=PUT, key=key9, value=value9, time=2025-10-26T13:30:39.675375500Z]
+[Database] PUT: key9 = value9
+[WAL] Appended: LogEntry[seq=22, op=PUT, key=key10, value=value10, time=2025-10-26T13:30:39.680381700Z]
+[Database] PUT: key10 = value10
+
+[Database] Starting checkpoint...
+[Database] Persisting 12 records to disk
+[WAL] Checkpoint: Truncating log up to seq 22
+[WAL] Checkpoint complete. Entries remaining: 0
+[Database] Checkpoint complete
+
+[WAL] Appended: LogEntry[seq=23, op=PUT, key=key11, value=value11, time=2025-10-26T13:30:39.796296100Z]
+[Database] PUT: key11 = value11
+[WAL] Appended: LogEntry[seq=24, op=PUT, key=key12, value=value12, time=2025-10-26T13:30:39.801298100Z]
+[Database] PUT: key12 = value12
+
+============================================================
+DATABASE STATISTICS
+============================================================
+Records in memory: 12
+WAL sequence number: 24
+Last checkpoint: 22
+WAL size: 1182 bytes
+============================================================
+
+Checkpointing process:
+  1. Persist in-memory data to disk
+  2. Truncate WAL (remove old entries)
+  3. Keep only recent uncommitted entries
+
+Benefit:
+  • Prevents WAL from growing indefinitely
+  • Faster recovery (fewer entries to replay)
+  • Balances durability and performance
+
+[Database] Starting checkpoint...
+[Database] Persisting 12 records to disk
+[WAL] Checkpoint: Truncating log up to seq 24
+[WAL] Error reading entry: -1393754107
+[WAL] Checkpoint complete. Entries remaining: 0
+[Database] Checkpoint complete
+
+[WAL] Closed
+[Database] Closed
+
+
+4. DURABILITY GUARANTEES
+----------------------------------------------------------------------
+
+Scenario: Power failure during write
+
+--- Without WAL ---
+1. Start writing to data file
+2. ? Power failure!
+3. Data file corrupted
+4. ? Data lost
+
+--- With WAL ---
+[WAL] Initialized: wal_data/test4.log
+[WAL] Starting sequence number: 1
+
+[Database] Starting recovery from WAL...
+[Database] Replaying 1 log entries...
+  Replayed: PUT critical:data = important_value
+[Database] Recovery complete. Data size: 1
+
+1. Write to WAL (synced to disk)
+[WAL] Appended: LogEntry[seq=2, op=PUT, key=critical:data, value=important_value, time=2025-10-26T13:30:39.917582300Z]
+[Database] PUT: critical:data = important_value
+2. ? Power failure before data file update!
+
+? [Database] CRASH! (simulated)
+[Database] In-memory data lost!
+[WAL] Closed
+3. Recovery: Replay WAL
+[WAL] Initialized: wal_data/test4.log
+[WAL] Starting sequence number: 2
+
+[Database] Starting recovery from WAL...
+[Database] Replaying 1 log entries...
+  Replayed: PUT critical:data = important_value
+[Database] Recovery complete. Data size: 1
+
+4. ? Data recovered: important_value
+
+[Database] Starting checkpoint...
+[Database] Persisting 1 records to disk
+[WAL] Checkpoint: Truncating log up to seq 2
+[WAL] Checkpoint complete. Entries remaining: 0
+[Database] Checkpoint complete
+
+[WAL] Closed
+[Database] Closed
+
+Durability Guarantees:
+  • WAL synced to disk (fsync)
+  • Survives power failures
+  • Survives process crashes
+  • ACID compliance (Durability)
+
+Real-World Usage:
+  • PostgreSQL: pg_wal directory
+  • MySQL InnoDB: ib_logfile
+  • SQLite: WAL mode
+  • Redis: AOF (Append-Only File)
+  • Kafka: Commit log

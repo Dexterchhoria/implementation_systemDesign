@@ -1,0 +1,64 @@
+==================================================
+Testing Fixed Window Limiter
+Limit: 5 requests per 2 seconds
+==================================================
+Request 1: ✓ Allowed
+Request 2: ✓ Allowed
+Request 3: ✓ Allowed
+Request 4: ✓ Allowed
+Request 5: ✓ Allowed
+Request 6: ✗ Blocked
+Request 7: ✗ Blocked
+
+Waiting 2 seconds for window reset...
+Request after reset: ✓ Allowed
+
+==================================================
+Testing Sliding Window Log Limiter
+Limit: 3 requests per 1 second
+==================================================
+Request 1 at t=0.0s: ✓ Allowed
+Request 2 at t=0.3s: ✓ Allowed
+Request 3 at t=0.6s: ✓ Allowed
+Request 4 at t=0.9s: ✗ Blocked
+Request 5 at t=1.2s: ✓ Allowed
+
+==================================================
+Testing Token Bucket Limiter
+Capacity: 5 tokens, Refill: 2 tokens/second
+==================================================
+Burst of 6 requests:
+Request 1: ✓ Allowed (tokens: 4.00)
+Request 2: ✓ Allowed (tokens: 3.00)
+Request 3: ✓ Allowed (tokens: 2.00)
+Request 4: ✓ Allowed (tokens: 1.00)
+Request 5: ✓ Allowed (tokens: 0.00)
+Request 6: ✗ Blocked (tokens: 0.00)
+
+Waiting 1.5 seconds (should refill 3 tokens)...
+Tokens after wait: 3.00
+
+3 more requests:
+Request 1: ✓ Allowed (tokens: 2.00)
+Request 2: ✓ Allowed (tokens: 1.00)
+Request 3: ✓ Allowed (tokens: 0.00)
+
+==================================================
+Demonstrating Fixed Window Boundary Problem
+Limit: 5 requests per 2 seconds
+==================================================
+Sending 5 requests at end of window...
+✓ 5 requests allowed at t=1.9s
+
+Sending 5 more requests at start of new window...
+✓ 5 more requests allowed at t=2.1s
+
+⚠️  Result: 10 requests in 0.2 seconds (should be max 5 per 2s)
+This is the boundary problem of Fixed Window!
+
+==================================================
+Summary:
+- Fixed Window: Simple but has boundary issues
+- Sliding Log: Accurate but memory-intensive
+- Token Bucket: Flexible, allows bursts, most popular
+==================================================

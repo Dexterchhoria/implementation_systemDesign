@@ -1,0 +1,105 @@
+============================================================
+MESSAGE QUEUE DEMONSTRATION
+============================================================
+
+1. SIMPLE FIFO QUEUE (Point-to-Point)
+------------------------------------------------------------
+Producer sending 5 messages:
+  Sent: Task-1
+  Sent: Task-2
+  Sent: Task-3
+  Sent: Task-4
+  Sent: Task-5
+
+Consumer receiving messages:
+  Received: Task-1
+  Received: Task-2
+  Received: Task-3
+  Received: Task-4
+  Received: Task-5
+
+Sent: 5, Received: 5, Acknowledged: 5, Pending: 0
+
+Use case: Task distribution, order processing
+
+
+2. PRIORITY QUEUE
+------------------------------------------------------------
+Sending messages with different priorities:
+  Sent: Low priority task 1 (priority=1)
+  Sent: Low priority task 2 (priority=1)
+  Sent: URGENT: Critical alert! (priority=10)
+  Sent: Medium priority task (priority=5)
+  Sent: URGENT: System error! (priority=10)
+
+Consumer receiving (high priority first):
+  Received: URGENT: Critical alert! (priority=10)
+  Received: URGENT: System error! (priority=10)
+  Received: Medium priority task (priority=5)
+  Received: Low priority task 1 (priority=1)
+  Received: Low priority task 2 (priority=1)
+
+Sent: 5, Received: 5, Acknowledged: 5, Pending: 0
+
+Use case: Alert systems, premium users, urgent orders
+
+
+3. PUBLISH-SUBSCRIBE (Broadcast)
+------------------------------------------------------------
+Creating subscribers:
+  ✓ Email Service subscribed
+  ✓ Analytics Service subscribed
+  ✓ CRM Service subscribed
+
+Publishing message:
+Publisher: New user signup - user@example.com
+
+All subscribers receive message:
+  [Email Service] Sending welcome email for: user@example.com
+  [Analytics] Recording signup event: user@example.com
+  [CRM] Adding user to database: user@example.com
+
+Topic: user.signup, Subscribers: 3, Published: 1
+
+Use case: Event notifications, logging, real-time updates
+
+
+4. PRODUCER-CONSUMER PATTERN (Multi-threaded)
+------------------------------------------------------------
+Starting 1 producer and 3 consumers...
+
+[Producer] Sent: Order-1
+[Consumer-1] Processing: Order-1
+[Producer] Sent: Order-2
+[Consumer-2] Processing: Order-2
+[Producer] Sent: Order-3
+[Consumer-3] Processing: Order-3
+[Consumer-1] Completed: Order-1
+[Consumer-2] Completed: Order-2
+[Producer] Sent: Order-4
+[Consumer-1] Processing: Order-4
+[Consumer-3] Completed: Order-3
+[Producer] Sent: Order-5
+[Consumer-2] Processing: Order-5
+[Consumer-1] Completed: Order-4
+[Producer] Sent: Order-6
+[Consumer-3] Processing: Order-6
+[Consumer-2] Completed: Order-5
+[Producer] Sent: Order-7
+[Consumer-1] Processing: Order-7
+[Consumer-3] Completed: Order-6
+[Producer] Sent: Order-8
+[Consumer-2] Processing: Order-8
+[Consumer-1] Completed: Order-7
+[Producer] Sent: Order-9
+[Consumer-3] Processing: Order-9
+[Consumer-2] Completed: Order-8
+[Producer] Sent: Order-10
+[Consumer-1] Processing: Order-10
+[Consumer-3] Completed: Order-9
+[Consumer-1] Completed: Order-10
+
+Sent: 10, Received: 10, Acknowledged: 10, Pending: 0
+
+Result: Load balanced across 3 consumers
+Use case: Scalable task processing, parallel workers

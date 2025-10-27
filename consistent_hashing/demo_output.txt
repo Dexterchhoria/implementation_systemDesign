@@ -1,0 +1,77 @@
+============================================================
+CONSISTENT HASHING DEMONSTRATION
+============================================================
+
+1. TRADITIONAL HASHING vs CONSISTENT HASHING
+------------------------------------------------------------
+TRADITIONAL HASHING (hash % N):
+Initial: 3 servers
+Adding 4th server...
+  Keys remapped: 748 / 1000 (74.8%)
+
+CONSISTENT HASHING:
+Initial: 3 servers
+Adding 4th server...
+  Keys remapped: 256 / 1000 (25.6%)
+
+Result:
+  Traditional: 74.8% keys moved
+  Consistent:  25.6% keys moved
+  Benefit: 2.9x less disruption
+
+
+2. VIRTUAL NODES (Load Distribution)
+------------------------------------------------------------
+With 10 virtual nodes per server:
+  Server1: 3898 keys (39.0%)
+  Server2: 2676 keys (26.8%)
+  Server3: 3426 keys (34.3%)
+
+With 150 virtual nodes per server:
+  Server1: 3108 keys (31.1%)
+  Server2: 3580 keys (35.8%)
+  Server3: 3312 keys (33.1%)
+
+Result: More virtual nodes → Better distribution
+Recommended: 100-200 virtual nodes per server
+
+
+3. LOAD DISTRIBUTION ACROSS SERVERS
+------------------------------------------------------------
+Distributing 10,000 keys across 5 servers:
+
+Distribution:
+  Server1: 1975 keys (19.8%) █████████
+  Server2: 1890 keys (18.9%) █████████
+  Server3: 2099 keys (21.0%) ██████████
+  Server4: 1931 keys (19.3%) █████████
+  Server5: 2105 keys (21.1%) ██████████
+
+Average: 2000 keys per server
+Std Dev: 87.5 (4.4% of average)
+
+Result: Even distribution with low variance
+
+
+4. SCALING (Adding/Removing Servers)
+------------------------------------------------------------
+Initial: 3 servers, 1000 keys
+  Server1:  309 keys (30.9%)
+  Server2:  364 keys (36.4%)
+  Server3:  327 keys (32.7%)
+
+Adding Server4...
+  Server1:  246 keys (24.6%)
+  Server2:  254 keys (25.4%)
+  Server3:  244 keys (24.4%)
+  Server4:  256 keys (25.6%)
+Keys moved: 256 (25.6%)
+
+Removing Server2...
+  Server1:  336 keys (33.6%)
+  Server3:  314 keys (31.4%)
+  Server4:  350 keys (35.0%)
+Keys moved: 254 (25.4%)
+
+Result: Minimal key movement during scaling
+Use case: Elastic scaling, auto-scaling groups

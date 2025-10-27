@@ -1,0 +1,114 @@
+============================================================
+URL SHORTENER DEMONSTRATION
+============================================================
+
+1. BASE62 ENCODING
+------------------------------------------------------------
+Charset: 0-9, a-z, A-Z (62 characters)
+
+Encoding examples:
+  1 → "1" → 1
+  62 → "10" → 62
+  125 → "21" → 125
+  1000 → "g8" → 1000
+  1000000 → "4c92" → 1000000
+
+Capacity calculation:
+  6 chars = 62^6 = 56,800,235,584 URLs
+  7 chars = 62^7 = 3,521,614,606,208 URLs
+  8 chars = 62^8 = 218,340,105,584,896 URLs
+
+
+2. BASE62 SHORTENER (Auto-increment)
+------------------------------------------------------------
+Shortening URLs:
+
+1. Long:  https://www.example.com/products/category/electronics
+   Short: https://short.ly/1
+
+2. Long:  https://www.github.com/user/repository/issues/123
+   Short: https://short.ly/2
+
+3. Long:  https://www.youtube.com/watch?v=dQw4w9WgXcQ
+   Short: https://short.ly/3
+
+
+Expanding short codes:
+  1 → https://www.example.com/products/category/electron...
+
+Total shortened: 3, Total expanded: 1, Current ID: 3
+
+Pros:
+  ✓ No collisions (guaranteed unique)
+  ✓ Simple and fast
+  ✓ Predictable length
+
+Cons:
+  ✗ Sequential (predictable)
+  ✗ Requires centralized ID generator
+
+
+3. HASH-BASED SHORTENER (MD5)
+------------------------------------------------------------
+Shortening same URL multiple times:
+URL: https://www.example.com/products/category/electronics
+  Attempt 1: 3B2ty1z
+  Attempt 2: 3B2ty1z
+  Attempt 3: 3B2ty1z
+
+Result: Same URL always gets same short code (idempotent)
+
+Total shortened: 3, Total expanded: 0, Collisions: 0
+
+Pros:
+  ✓ Idempotent (same URL → same code)
+  ✓ Fast generation
+
+Cons:
+  ✗ Collision possible (birthday paradox)
+  ✗ Predictable (security concern)
+
+
+4. RANDOM SHORTENER
+------------------------------------------------------------
+Shortening same URL multiple times:
+URL: https://www.example.com/products/category/electronics
+  Attempt 1: t7p4J2
+  Attempt 2: t7p4J2
+  Attempt 3: t7p4J2
+
+Result: Same URL gets same code (cached)
+
+Shortening different URLs:
+  www.google.com → fx441T
+  www.facebook.com → 9w4rWw
+  www.twitter.com → tRzc5t
+
+Total shortened: 4, Total expanded: 0, Collisions: 0
+
+Pros:
+  ✓ Truly random (secure)
+  ✓ No central coordination
+
+Cons:
+  ✗ Collision probability increases with scale
+  ✗ Requires DB lookup for collision check
+
+
+5. PERFORMANCE COMPARISON
+------------------------------------------------------------
+Shortening 1,000 URLs with each approach:
+
+Base62:  2 ms
+Hash:    13 ms
+Random:  1 ms
+
+Total shortened: 1000, Total expanded: 0, Current ID: 1000
+Total shortened: 1000, Total expanded: 0, Collisions: 0
+Total shortened: 1000, Total expanded: 0, Collisions: 0
+
+Recommendation:
+  • Simple apps: Base62 (fastest, no collisions)
+  • Security-critical: Random (unpredictable)
+  • Idempotent needs: Hash (same URL → same code)
+  • Distributed systems: Snowflake ID + Base62

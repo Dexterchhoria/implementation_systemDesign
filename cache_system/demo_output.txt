@@ -1,0 +1,75 @@
+============================================================
+CACHE SYSTEM DEMONSTRATION
+============================================================
+
+1. LRU CACHE (Least Recently Used)
+------------------------------------------------------------
+Capacity: 3
+
+Operations:
+PUT A -> Cache: [A]
+PUT B -> Cache: [A, B]
+PUT C -> Cache: [A, B, C]
+
+GET A -> Alice (A moved to front)
+Cache order: [B, C, A]
+
+PUT D -> Cache: [C, A, D] (B evicted - least recently used)
+
+GET B -> null (cache miss)
+GET A -> Alice (cache hit)
+
+Hits: 2, Misses: 1, Hit Rate: 66.67%
+
+
+2. LFU CACHE (Least Frequently Used)
+------------------------------------------------------------
+Capacity: 3
+
+Operations:
+PUT A -> Cache: [A:1]
+PUT B -> Cache: [A:1, B:1]
+PUT C -> Cache: [A:1, B:1, C:1]
+
+GET A (twice) -> Cache: [A:3, B:1, C:1]
+PUT D -> Cache: [A:3, C:1, D:1] (B evicted - lowest frequency)
+
+GET B -> null (cache miss)
+GET A -> Alice (cache hit)
+
+Hits: 3, Misses: 1, Hit Rate: 75.00%
+
+
+3. FIFO CACHE (First In First Out)
+------------------------------------------------------------
+Capacity: 3
+
+Operations:
+PUT A -> Cache: [A]
+PUT B -> Cache: [A, B]
+PUT C -> Cache: [A, B, C]
+
+GET A -> Alice (no effect on eviction order)
+PUT D -> Cache: [B, C, D] (A evicted - first in)
+
+GET A -> null (cache miss - was evicted)
+GET B -> Bob (cache hit)
+
+Hits: 3, Misses: 1, Hit Rate: 75.00%
+
+
+4. PERFORMANCE COMPARISON
+------------------------------------------------------------
+Simulating real-world access patterns...
+
+Access Pattern: 20 requests, 10 unique pages, cache size: 5
+Hot item: 'page1' accessed 8 times
+
+LRU Cache:  Hits: 10, Misses: 10, Hit Rate: 50.00%
+LFU Cache:  Hits: 10, Misses: 10, Hit Rate: 50.00%
+FIFO Cache: Hits: 8, Misses: 12, Hit Rate: 40.00%
+
+Conclusion:
+- LFU performs best when there are hot items (high frequency)
+- LRU performs well for general workloads
+- FIFO has lowest hit rate (ignores access patterns)

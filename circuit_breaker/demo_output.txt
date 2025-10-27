@@ -1,0 +1,84 @@
+============================================================
+CIRCUIT BREAKER DEMONSTRATION
+============================================================
+
+1. BASIC CIRCUIT BREAKER FLOW
+------------------------------------------------------------
+Initial state: CLOSED
+
+Sending requests to healthy service:
+  Request 1: ✓ Success
+  Request 2: ✓ Success
+  Request 3: ✓ Success
+
+Service fails, sending more requests:
+  Request 4: ✗ Service unavailable
+  Request 5: ✗ Service unavailable
+[Circuit Breaker] Threshold reached (3 failures) → OPEN
+  Request 6: ✗ Service unavailable
+  Request 7: ✗ Circuit breaker is OPEN
+
+Final state: OPEN
+State: OPEN, Total: 7, Success: 3, Failures: 3, Rejected: 1, Success Rate: 42.9%
+
+
+2. PREVENTING CASCADING FAILURE
+------------------------------------------------------------
+Scenario: Service is down with 5s timeout
+
+WITHOUT Circuit Breaker:
+  Request 1 failed after 5003ms
+  Request 2 failed after 5000ms
+  Request 3 failed after 5001ms
+  Result: Each request waits 5s (total 15s wasted)
+
+WITH Circuit Breaker:
+  Request 1: Service unavailable (took 5002ms)
+[Circuit Breaker] Threshold reached (2 failures) → OPEN
+  Request 2: Service unavailable (took 5002ms)
+  Request 3: Circuit breaker is OPEN (took 0ms)
+  Request 4: Circuit breaker is OPEN (took 0ms)
+  Request 5: Circuit breaker is OPEN (took 0ms)
+  Result: After 2 failures, circuit opens
+  Benefit: Requests 3-5 fail instantly (1ms vs 5000ms)
+
+
+3. AUTOMATIC RECOVERY
+------------------------------------------------------------
+Step 1: Service fails, circuit opens
+  Request 1: Service unavailable
+[Circuit Breaker] Threshold reached (2 failures) → OPEN
+  Request 2: Service unavailable
+  Request 3: Circuit breaker is OPEN
+
+Step 2: Wait for retry timeout (2 seconds)...
+
+Step 3: Circuit transitions to HALF_OPEN
+Current state: OPEN
+
+Step 4: Service recovers
+[Circuit Breaker] Transitioning to HALF_OPEN (testing recovery)
+[Circuit Breaker] Service recovered → CLOSED
+  Test request: ✓ Success
+
+Step 5: Circuit closes (service recovered)
+Final state: CLOSED
+
+Result: Automatic recovery without manual intervention
+
+
+4. FALLBACK STRATEGY
+------------------------------------------------------------
+Scenario: Service fails, use cached data
+
+Sending requests:
+  Request 1: ✗ Service failed → Using cache: Cached response from 5 minutes ago
+[Circuit Breaker] Threshold reached (2 failures) → OPEN
+  Request 2: ✗ Service failed → Using cache: Cached response from 5 minutes ago
+  Request 3: ✗ Circuit open → Using cache: Cached response from 5 minutes ago
+  Request 4: ✗ Circuit open → Using cache: Cached response from 5 minutes ago
+
+State: OPEN, Total: 4, Success: 0, Failures: 2, Rejected: 2, Success Rate: 0.0%
+
+Result: Graceful degradation with cached data
+Benefit: Users get stale data instead of errors

@@ -1,0 +1,70 @@
+============================================================
+DISTRIBUTED LOCK DEMONSTRATION
+============================================================
+
+1. BASIC LOCK USAGE
+------------------------------------------------------------
+Thread 1 acquiring lock...
+  ✓ Thread 1: Lock acquired
+
+Thread 2 trying to acquire same lock...
+  ✗ Thread 2: Lock denied (already held)
+
+Thread 1 releasing lock...
+  ✓ Thread 1: Lock released
+
+Thread 2 trying again...
+  ✓ Thread 2: Lock acquired (now available)
+
+Use case: Prevent concurrent access to shared resource
+
+
+2. PREVENTING RACE CONDITION
+------------------------------------------------------------
+Scenario: 10 threads decrementing counter from 100
+Each thread decrements 10 times
+
+WITHOUT LOCK:
+  Expected: 0
+  Actual: 90
+  Result: ✗ Race condition! Lost updates
+
+WITH DISTRIBUTED LOCK:
+  Expected: 0
+  Actual: 0
+  Result: ✓ Correct! No race condition
+
+Use case: Inventory updates, balance transfers
+
+
+3. AUTOMATIC LOCK EXPIRATION (TTL)
+------------------------------------------------------------
+Process A acquires lock with 2s TTL...
+  ✓ Process A: Lock acquired
+  Process A: Simulating crash (not releasing)...
+
+Process B tries to acquire (should fail initially)...
+  ✗ Process B: Lock denied (held by Process A)
+
+Waiting for TTL expiration (2 seconds)...
+Process B trying again after TTL...
+  ✓ Process B: Lock acquired (auto-expired)
+
+Result: Lock auto-expired, preventing deadlock
+Use case: Prevent deadlock when process crashes
+
+
+4. FINE-GRAINED LOCKING (Multiple Resources)
+------------------------------------------------------------
+Scenario: 3 threads accessing different products
+
+[Thread-1] Processing Product A
+[Thread-2] Processing Product B
+[Thread-3] Processing Product C
+[Thread-2] Product B completed
+[Thread-1] Product A completed
+[Thread-3] Product C completed
+
+Result: All 3 products processed in parallel
+Benefit: Higher throughput than single global lock
+Use case: E-commerce inventory, user accounts

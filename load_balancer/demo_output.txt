@@ -1,0 +1,99 @@
+============================================================
+LOAD BALANCER DEMONSTRATION
+============================================================
+
+1. ROUND ROBIN
+------------------------------------------------------------
+Servers: S1, S2, S3
+
+Distributing 6 requests:
+Request 1 → S1
+Request 2 → S2
+Request 3 → S3
+Request 4 → S1
+Request 5 → S2
+Request 6 → S3
+
+Result: Even distribution (2 requests per server)
+
+
+2. WEIGHTED ROUND ROBIN
+------------------------------------------------------------
+Servers: S1(weight=3), S2(weight=2), S3(weight=1)
+
+Distributing 12 requests:
+S2 S3 S1 S1 S2 S1 S2 S3 S1 S1 S2 S1 
+
+Distribution:
+S1: 6 requests (50%)
+S2: 4 requests (33%)
+S3: 2 requests (17%)
+
+Result: Proportional to weights (3:2:1 ratio)
+
+
+3. LEAST CONNECTIONS
+------------------------------------------------------------
+Servers: S1, S2, S3
+
+Simulating long-lived connections:
+Request 1 → S1 (still active)
+Request 2 → S2 (still active)
+Request 3 → S3 (still active)
+
+Current connections: S1=1, S2=1, S3=1
+Request 4 → S1 (goes to first with min connections)
+
+Current connections: S1=2, S2=1, S3=1
+
+Request 2 completed, S2 released
+Request 5 → S2 (goes to S2 with 0 connections)
+
+Result: Routes to server with fewest connections
+
+
+4. IP HASH (Session Persistence)
+------------------------------------------------------------
+Servers: S1, S2, S3
+
+Testing session persistence:
+
+Client 192.168.100.10:
+  Request 1 → S1
+  Request 2 → S1
+  Request 3 → S1
+
+Client 192.168.100.20:
+  Request 1 → S2
+  Request 2 → S2
+  Request 3 → S2
+
+Result: Same client always routes to same server
+Use case: Shopping cart, user sessions
+
+
+5. HEALTH CHECK & FAILOVER
+------------------------------------------------------------
+Servers: S1, S2, S3 (all healthy)
+
+Distributing 3 requests:
+Request 1 → S1
+Request 2 → S2
+Request 3 → S3
+
+⚠️  S2 marked unhealthy (failed health check)
+
+Distributing 4 more requests:
+Request 4 → S1 (S2 skipped)
+Request 5 → S3 (S2 skipped)
+Request 6 → S1 (S2 skipped)
+Request 7 → S3 (S2 skipped)
+
+✓ S2 recovered (health check passed)
+
+Distributing 3 more requests:
+Request 8 → S1 (S2 back in rotation)
+Request 9 → S2 (S2 back in rotation)
+Request 10 → S3 (S2 back in rotation)
+
+Result: Automatic failover to healthy servers

@@ -1,0 +1,209 @@
+======================================================================
+DATABASE SHARDING DEMONSTRATION
+======================================================================
+
+1. HASH-BASED SHARDING (MODULO)
+----------------------------------------------------------------------
+[Sharded DB] Added shard: shard-1
+[Sharded DB] Added shard: shard-2
+[Sharded DB] Added shard: shard-3
+
+Inserting user data...
+
+Querying data:
+user:alice = data_for_alice
+user:bob = data_for_bob
+
+============================================================
+DATABASE SHARDING STATISTICS
+============================================================
+Strategy: Hash-Based (Modulo)
+Total Shards: 3
+
+Shard[id=shard-1, host=db1.example.com:5432, size=3, queries=3]
+Shard[id=shard-2, host=db2.example.com:5432, size=6, queries=8]
+Shard[id=shard-3, host=db3.example.com:5432, size=3, queries=3]
+
+Total Data: 12 records
+Total Queries: 14
+Average per Shard: 4 records
+Distribution StdDev: 1.41
+============================================================
+
+Pros:
+  ? Simple to implement
+  ? Even distribution
+
+Cons:
+  ? Adding/removing shards requires massive data migration
+  ? All data needs to be rehashed
+
+
+2. RANGE-BASED SHARDING
+----------------------------------------------------------------------
+[Sharded DB] Added shard: shard-A-I
+[Sharded DB] Added shard: shard-J-R
+[Sharded DB] Added shard: shard-S-Z
+
+Inserting user data (alphabetically distributed)...
+
+Querying data:
+user:alice = data_for_alice
+user:john = data_for_john
+user:zoe = data_for_zoe
+
+============================================================
+DATABASE SHARDING STATISTICS
+============================================================
+Strategy: Range-Based
+Total Shards: 3
+
+Shard[id=shard-A-I, host=db1.example.com:5432, size=0, queries=0]
+Shard[id=shard-J-R, host=db2.example.com:5432, size=0, queries=0]
+Shard[id=shard-S-Z, host=db3.example.com:5432, size=13, queries=16]
+
+Total Data: 13 records
+Total Queries: 16
+Average per Shard: 4 records
+Distribution StdDev: 6.13
+============================================================
+
+Pros:
+  ? Good for range queries (e.g., users A-M)
+  ? Easy to understand
+
+Cons:
+  ? Uneven distribution (hotspots)
+  ? Some shards may be overloaded
+
+
+3. CONSISTENT HASHING
+----------------------------------------------------------------------
+[Sharded DB] Added shard: shard-1
+[Sharded DB] Added shard: shard-2
+[Sharded DB] Added shard: shard-3
+
+Inserting user data...
+
+Initial distribution:
+
+============================================================
+DATABASE SHARDING STATISTICS
+============================================================
+Strategy: Consistent Hashing
+Total Shards: 3
+
+Shard[id=shard-1, host=db1.example.com:5432, size=5, queries=5]
+Shard[id=shard-2, host=db2.example.com:5432, size=5, queries=5]
+Shard[id=shard-3, host=db3.example.com:5432, size=8, queries=8]
+
+Total Data: 18 records
+Total Queries: 18
+Average per Shard: 6 records
+Distribution StdDev: 1.41
+============================================================
+
+
+Adding new shard (shard-4)...
+[Sharded DB] Added shard: shard-4
+
+[Sharded DB] Starting rebalance...
+[Sharded DB] Rebalance complete
+
+Distribution after adding shard:
+
+============================================================
+DATABASE SHARDING STATISTICS
+============================================================
+Strategy: Consistent Hashing
+Total Shards: 4
+
+Shard[id=shard-1, host=db1.example.com:5432, size=5, queries=10]
+Shard[id=shard-2, host=db2.example.com:5432, size=5, queries=10]
+Shard[id=shard-3, host=db3.example.com:5432, size=8, queries=12]
+Shard[id=shard-4, host=db4.example.com:5432, size=4, queries=4]
+
+Total Data: 22 records
+Total Queries: 36
+Average per Shard: 5 records
+Distribution StdDev: 1.50
+============================================================
+
+Pros:
+  ? Minimal data migration when adding/removing shards
+  ? Even distribution with virtual nodes
+  ? Scalable
+
+Cons:
+  ? More complex to implement
+  ? Requires rebalancing logic
+
+
+4. HANDLING SHARD FAILURE
+----------------------------------------------------------------------
+[Sharded DB] Added shard: shard-1
+[Sharded DB] Added shard: shard-2
+[Sharded DB] Added shard: shard-3
+
+Inserting data...
+
+Before failure:
+
+============================================================
+DATABASE SHARDING STATISTICS
+============================================================
+Strategy: Hash-Based (Modulo)
+Total Shards: 3
+
+Shard[id=shard-1, host=db1.example.com:5432, size=3, queries=3]
+Shard[id=shard-2, host=db2.example.com:5432, size=3, queries=3]
+Shard[id=shard-3, host=db3.example.com:5432, size=3, queries=3]
+
+Total Data: 9 records
+Total Queries: 9
+Average per Shard: 3 records
+Distribution StdDev: 0.00
+============================================================
+
+
+Simulating shard-2 failure...
+[Sharded DB] Marked shard shard-2 as unhealthy
+
+Trying to query data:
+key1 = value1
+key5 = null
+
+Result: Queries automatically route to healthy shards
+Note: Data on failed shard is unavailable until recovery
+
+
+5. DATA REBALANCING
+----------------------------------------------------------------------
+Starting with 2 shards...
+[Sharded DB] Added shard: shard-1
+[Sharded DB] Added shard: shard-2
+
+Inserting 20 records...
+
+Distribution with 2 shards:
+  shard-1: 10 records
+  shard-2: 10 records
+
+Adding 2 more shards...
+[Sharded DB] Added shard: shard-3
+[Sharded DB] Added shard: shard-4
+
+[Sharded DB] Starting rebalance...
+[Sharded DB] Rebalance complete
+
+Distribution with 4 shards (after rebalance):
+  shard-1: 10 records
+  shard-2: 10 records
+  shard-3: 4 records
+  shard-4: 5 records
+
+Rebalancing Strategies:
+  1. Stop-the-world: Pause writes, move data, resume
+  2. Gradual migration: Move data in background
+  3. Dual-write: Write to both old and new shards
+  4. Consistent hashing: Minimal data movement

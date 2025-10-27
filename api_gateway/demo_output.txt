@@ -1,0 +1,69 @@
+============================================================
+API GATEWAY DEMONSTRATION
+============================================================
+
+1. BASIC ROUTING
+------------------------------------------------------------
+Registered routes:
+  /api/users    → User Service
+  /api/orders   → Order Service
+  /api/products → Product Service
+
+Sending requests:
+  GET /api/users/123 → HTTP 200: User Service handled: /api/users/123
+  GET /api/orders/456 → HTTP 200: Order Service handled: /api/orders/456
+  GET /api/unknown → HTTP 404: Service not found
+
+Total: 3, Success: 2, Failed: 1, Success Rate: 66.7%
+
+
+2. AUTHENTICATION FILTER
+------------------------------------------------------------
+Auth filter enabled (requires valid token)
+
+Sending requests:
+  Without token: HTTP 401: Missing authorization token
+  Invalid token: HTTP 401: Invalid authorization token
+  Valid token:   HTTP 200: User Service handled: /api/users/123
+
+Total: 3, Success: 1, Failed: 2, Success Rate: 33.3%
+Auth filter rejected: 2
+
+
+3. RATE LIMITING
+------------------------------------------------------------
+Rate limit: 3 requests per 5 seconds
+
+Sending 5 requests rapidly:
+  Request 1: ✓ Allowed (User Service handled: /api/users/1)
+  Request 2: ✓ Allowed (User Service handled: /api/users/2)
+  Request 3: ✓ Allowed (User Service handled: /api/users/3)
+  Request 4: ✗ Blocked (Rate limit exceeded)
+  Request 5: ✗ Blocked (Rate limit exceeded)
+
+Total: 5, Success: 3, Failed: 2, Success Rate: 60.0%
+Rate limiter rejected: 2
+
+
+4. COMPLETE FLOW (Auth + Rate Limiting + Routing)
+------------------------------------------------------------
+Filters: Authentication + Rate Limiting
+Routes: /api/users, /api/orders
+
+Simulating various requests:
+  Valid request:     HTTP 200: User Service handled: /api/users/1
+  No auth:           HTTP 401: Missing authorization token
+  Invalid route:     HTTP 404: Service not found
+
+  Sending 3 more valid requests:
+    Request 1: HTTP 200: Order Service handled: /api/orders/0
+    Request 2: HTTP 200: Order Service handled: /api/orders/1
+    Request 3: HTTP 200: Order Service handled: /api/orders/2
+
+Total: 6, Success: 4, Failed: 2, Success Rate: 66.7%
+
+Result: Gateway successfully:
+  ✓ Authenticated requests
+  ✓ Applied rate limiting
+  ✓ Routed to correct services
+  ✓ Handled errors gracefully
